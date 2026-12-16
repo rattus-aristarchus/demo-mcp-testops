@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "testops": {
+      "url": "https://testing.qatools.cloud/api/mcp",
+      "headers": {
+        "Authorization": "Api-Token fa4d8eaf-e7a3-4dae-afca-b416593f1bdc"
+      }
+    }
+  }
+}
