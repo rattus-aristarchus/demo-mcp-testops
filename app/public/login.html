@@ -19,6 +19,8 @@
             name="login"
             type="text"
             autocomplete="username"
+            maxlength="64"
+            autofocus
             data-testid="login-input"
           />
           <p class="field__error" id="login-error" role="alert" data-testid="login-error" hidden></p>
@@ -32,15 +34,19 @@
             name="password"
             type="password"
             autocomplete="current-password"
+            maxlength="128"
             data-testid="password-input"
           />
           <p class="field__error" id="password-error" role="alert" data-testid="password-error" hidden></p>
         </div>
 
-        <!-- Form-level error is rendered directly above the submit button (TC-06/TC-08). -->
+        <!-- Form-level error is rendered directly above the submit button. -->
         <p class="form-error" id="form-error" role="alert" data-testid="form-error" hidden></p>
 
-        <button class="login-form__submit" type="submit" data-testid="login-submit">Войти</button>
+        <button class="login-form__submit" type="submit" data-testid="login-submit">
+          <span class="login-form__spinner" data-testid="login-submit-spinner" hidden></span>
+          <span class="login-form__submit-label">Войти</span>
+        </button>
       </form>
     </main>
     <script src="/login.js" type="module"></script>

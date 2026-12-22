@@ -33,7 +33,7 @@ function parseArgs(argv) {
 const { port, host } = parseArgs(process.argv.slice(2));
 
 // ---------------------------------------------------------------------------
-// Domain constants (mirror the TC-01..TC-11 test-case expectations).
+// Domain constants (mirror the TestOps project 2844 test-case expectations).
 // ---------------------------------------------------------------------------
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCK_DURATION_MS = 15 * 60 * 1000; // 15 minutes
@@ -41,15 +41,18 @@ const LOCK_DURATION_MS = 15 * 60 * 1000; // 15 minutes
 const MSG_INVALID_CREDENTIALS = "Неверный логин или пароль";
 const MSG_LOCKED = "Слишком много попыток. Попробуйте через 15 минут";
 
-// Seeded accounts: login "A" and login "C" from the test cases.
-// Any other login (e.g. "B") is treated as unregistered.
+// Seeded accounts for the abstract logins used by the test cases:
+//   login "A" -> alice, login "B" -> bob, login "C" -> carol.
+// Any other login is treated as unregistered: the response is identical to
+// a wrong password, so registered logins are not disclosed.
 const USERS = new Map([
   ["alice", "password123"],
+  ["bob", "password789"],
   ["carol", "password456"],
 ]);
 
 // Per-login brute-force state: login -> { fails: number, lockedUntil: number }.
-// Tracked for unregistered logins too (TC-11: no observable difference).
+// Tracked for unregistered logins too (no observable difference in responses).
 const attempts = new Map();
 // Active sessions: sid -> { login: string }.
 const sessions = new Map();
@@ -132,11 +135,12 @@ async function handleLogin(req, res) {
   try {
     body = await readBody(req);
   } catch {
-    return json(res, 400, { ok: false, code: "bad_request", message: MSG_INVALID_CREDENTIALS });
+    return json(res, 400, { ok: false, code: "bad_request" });
   }
 
-  const login = typeof body.login === "string" ? body.login.trim() : "";
-  const password = typeof body.password === "string" ? body.password : "";
+  const login = typeof body.login === "string" ? body.login.trim().slice(0, 64) : "";
+  // Password is used exactly as sent: inner and trailing spaces are significant.
+  const password = typeof body.password === "string" ? body.password.slice(0, 128) : "";
   const now = Date.now();
 
   let record = attempts.get(login);
@@ -145,19 +149,19 @@ async function handleLogin(req, res) {
     attempts.set(login, record);
   }
 
-  // Lock window expired -> counter resets before evaluating this attempt (TC-09).
+  // Lock window expired -> counter resets before evaluating this attempt.
   if (record.lockedUntil && now >= record.lockedUntil) {
     record.fails = 0;
     record.lockedUntil = 0;
   }
 
-  // TC-09: while locked even valid credentials must not authenticate.
+  // While locked even valid credentials must not authenticate.
   if (record.lockedUntil && now < record.lockedUntil) {
     return json(res, 423, { ok: false, code: "locked", message: MSG_LOCKED });
   }
 
   if (USERS.get(login) === password) {
-    // TC-03: a successful login resets the failure counter.
+    // A successful login resets the failure counter.
     attempts.delete(login);
     const sid = crypto.randomBytes(24).toString("hex");
     sessions.set(sid, { login });
@@ -171,11 +175,11 @@ async function handleLogin(req, res) {
 
   record.fails += 1;
   if (record.fails >= MAX_FAILED_ATTEMPTS) {
-    // TC-08: the 5th consecutive failure locks the login for 15 minutes.
+    // The 5th consecutive failure locks the login for 15 minutes.
     record.lockedUntil = now + LOCK_DURATION_MS;
     return json(res, 423, { ok: false, code: "locked", message: MSG_LOCKED });
   }
-  // TC-06 / TC-07: identical response for wrong password and unknown login.
+  // Identical response for a wrong password and an unknown login.
   return json(res, 401, { ok: false, code: "invalid_credentials", message: MSG_INVALID_CREDENTIALS });
 }
 
@@ -195,7 +199,7 @@ function handleTestReset(_req, res) {
 }
 
 function handleTestExpireLocks(_req, res) {
-  // Simulates "15 minutes have passed" for TC-09 without real waiting.
+  // Simulates "15 minutes have passed" without real waiting.
   for (const record of attempts.values()) {
     if (record.lockedUntil) record.lockedUntil = 1;
   }
@@ -237,8 +241,8 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === "GET" && (pathname === "/home" || pathname === "/dashboard")) {
-      // TC-02: an anonymous visit to a protected page redirects to the login
-      // form carrying the target URL; after login the user lands back here.
+      // An anonymous visit to a protected page redirects to the login form
+      // carrying the target URL; after login the user lands back here.
       if (!getSession(req)) {
         return redirect(res, `/login?returnUrl=${encodeURIComponent(pathname)}`);
       }
