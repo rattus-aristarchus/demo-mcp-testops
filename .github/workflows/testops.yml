@@ -13,7 +13,7 @@ on:
 
 env:
   ALLURE_ENDPOINT: https://testing.qatools.cloud
-  ALLURE_PROJECT_ID: 1755
+  ALLURE_PROJECT_ID: 2844
   ALLURE_TOKEN: ${{ secrets.ALLURE_TOKEN }}
   ALLURE_JOB_RUN_ID: ${{ github.event.inputs.ALLURE_JOB_RUN_ID }}
   ALLURE_RESULTS: "out/allure-results"
@@ -51,7 +51,7 @@ jobs:
         with:
           allure-endpoint: https://testing.qatools.cloud
           allure-token: ${{ secrets.ALLURE_TOKEN }}
-          allure-project-id: 1755
+          allure-project-id: 2844
 
       - name: Run Playwright tests
         run: allurectl watch -- npx playwright test
