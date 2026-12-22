@@ -1,6 +1,6 @@
 ---
 name: generating-automated-tests
-description: Use when a user wants to turn a manual test case from a mock TMS behind an MCP server into a Playwright automated test. Trigger by a test case ID, or phrases like "автоматизируй тест-кейс", "automate test case". Do not trigger for other test generation not based on a manual test case.
+description: Use when a user wants to turn a manual test case from a mock TMS behind an MCP server into a Playwright automated test. Trigger by a test case ID, or phrases like "автоматизируй тест-кейс", "automate test case". Do not trigger for other test generation not based on a manual test case, nor for generating the scaffolding of an automated test based on a ТестОпс test case.
 ---
 
 # Turn a manual test case into an automated Playwright test
@@ -10,17 +10,14 @@ description: Use when a user wants to turn a manual test case from a mock TMS be
 This skill documents only the execution steps for generating tests. The **single source of truth for HOW to write the test** is the `e2e-rules.md` file.
 
 **One spec ≠ one test case.** Automating a case usually means **adding a `test(...)` to an existing `.spec.ts`** for that feature area — create a new file only when nothing covers the area yet.
+
 ## Workflow
 
 Create a todo per step; do them in order.
 
 ### 1. Fetch the test case
 
-Retrieve the test case via the MCP tool `mcp__demo-tms__get_testcase` with { "id": "<ID>" }. If the user gave a name instead of an ID, search first with `mcp__demo-tms__find_testcases` and pick the match. If the MCP tool is not available, STOP and report:
-
-> The `demo-tms` MCP server is not connected in this session. Reconnect the server or start a new session, then rerun the request.
-
-Do NOT read `mock-tms/test-cases.json` directly, start the MCP server manually, or use another retrieval method as a fallback.
+Retrieve the test case or test cases via MCP from ТестОпс.
 
 If no test cases were found, STOP and ask the user.
 
